@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic Tac Toe Pro</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            max-width: 500px;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .scoreboard {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .score {
+            text-align: center;
+        }
+
+        .score-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .score-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .player-x { color: #e74c3c; }
+        .player-o { color: #3498db; }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 30px;
+            aspect-ratio: 1;
+        }
+
+        .cell {
+            background: #f8f9fa;
+            border: 3px solid #e9ecef;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cell:hover {
+            background: #e9ecef;
+            transform: scale(1.05);
+            border-color: #667eea;
+        }
+
+        .cell.disabled {
+            cursor: not-allowed;
+        }
+
+        .cell.x {
+            color: #e74c3c;
+            animation: popIn 0.3s ease;
+        }
+
+        .cell.o {
+            color: #3498db;
+            animation: popIn 0.3s ease;
+        }
+
+        .cell.winning {
+            background: #d4edda;
+            animation: pulse 0.6s ease-in-out infinite alternate;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); }
+            80% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.1); }
+        }
+
+        .status {
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            min-height: 30px;
+            color: #333;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .history-panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .history-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .history-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .winner-announcement {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .winner-announcement.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .announcement-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            transform: scale(0.5);
+            transition: transform 0.3s ease;
+        }
+
+        .winner-announcement.show .announcement-content {
+            transform: scale(1);
+            animation: bounce 0.6s ease;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 53%, 80%, 100% { transform: scale(1); }
+            40%, 43% { transform: scale(1.1); }
+            70% { transform: scale(1.05); }
+        }
+
+        .winner-text {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #ff6b6b;
+            animation: fall 3s linear infinite;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+            }
+        }
+
+        .current-player {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding: 10px;
+            background: #e9ecef;
+            border-radius: 8px;
+        }
+
+        .player-indicator {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1 class="title">Tic Tac Toe Pro</h1>
+        </div>
+
+        <div class="scoreboard">
+            <div class="score">
+                <div class="score-label">Player X</div>
+                <div class="score-value player-x" id="scoreX">0</div>
+            </div>
+            <div class="score">
+                <div class="score-label">Draws</div>
+                <div class="score-value" id="scoreDraw">0</div>
+            </div>
+            <div class="score">
+                <div class="score-label">Player O</div>
+                <div class="score-value player-o" id="scoreO">0</div>
+            </div>
+        </div>
+
+        <div class="current-player">
+            <span>Current Player:</span>
+            <div class="player-indicator" id="currentPlayerIndicator" style="background: #e74c3c;">X</div>
+        </div>
+
+        <div class="game-board" id="gameBoard">
+            <div class="cell" data-index="0"></div>
+            <div class="cell" data-index="1"></div>
+            <div class="cell" data-index="2"></div>
+            <div class="cell" data-index="3"></div>
+            <div class="cell" data-index="4"></div>
+            <div class="cell" data-index="5"></div>
+            <div class="cell" data-index="6"></div>
+            <div class="cell" data-index="7"></div>
+            <div class="cell" data-index="8"></div>
+        </div>
+
+        <div class="status" id="gameStatus">Player X's turn</div>
+
+        <div class="buttons">
+            <button class="btn btn-primary" id="newGameBtn">New Game</button>
+            <button class="btn btn-secondary" id="resetScoreBtn">Reset Score</button>
+            <button class="btn btn-secondary" id="toggleHistoryBtn">History</button>
+        </div>
+
+        <div class="history-panel hidden" id="historyPanel">
+            <div class="history-header">
+                <span class="history-title">Game History</span>
+                <button class="btn btn-secondary" id="clearHistoryBtn" style="padding: 5px 10px; font-size: 0.8rem;">Clear</button>
+            </div>
+            <div class="history-list" id="historyList">
+                <div style="text-align: center; color: #666; padding: 20px;">No games played yet</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="winner-announcement" id="winnerAnnouncement">
+        <div class="announcement-content">
+            <div class="winner-text" id="winnerText"></div>
+            <button class="btn btn-primary" id="playAgainBtn">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        class TicTacToe {
+            constructor() {
+                this.board = Array(9).fill('');
+                this.currentPlayer = 'X';
+                this.gameActive = true;
+                this.scores = { X: 0, O: 0, draw: 0 };
+                this.history = [];
+                this.winningCombos = [
+                    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+                    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+                    [0, 4, 8], [2, 4, 6]
+                ];
+                
+                this.initializeElements();
+                this.attachEventListeners();
+                this.updateDisplay();
+            }
+
+            initializeElements() {
+                this.gameBoard = document.getElementById('gameBoard');
+                this.cells = document.querySelectorAll('.cell');
+                this.gameStatus = document.getElementById('gameStatus');
+                this.scoreX = document.getElementById('scoreX');
+                this.scoreO = document.getElementById('scoreO');
+                this.scoreDraw = document.getElementById('scoreDraw');
+                this.currentPlayerIndicator = document.getElementById('currentPlayerIndicator');
+                this.winnerAnnouncement = document.getElementById('winnerAnnouncement');
+                this.winnerText = document.getElementById('winnerText');
+                this.historyPanel = document.getElementById('historyPanel');
+                this.historyList = document.getElementById('historyList');
+                this.newGameBtn = document.getElementById('newGameBtn');
+                this.resetScoreBtn = document.getElementById('resetScoreBtn');
+                this.toggleHistoryBtn = document.getElementById('toggleHistoryBtn');
+                this.clearHistoryBtn = document.getElementById('clearHistoryBtn');
+                this.playAgainBtn = document.getElementById('playAgainBtn');
+            }
+
+            attachEventListeners() {
+                this.cells.forEach(cell => {
+                    cell.addEventListener('click', (e) => this.handleCellClick(e));
+                });
+
+                this.newGameBtn.addEventListener('click', () => this.newGame());
+                this.resetScoreBtn.addEventListener('click', () => this.resetScore());
+                this.toggleHistoryBtn.addEventListener('click', () => this.toggleHistory());
+                this.clearHistoryBtn.addEventListener('click', () => this.clearHistory());
+                this.playAgainBtn.addEventListener('click', () => this.playAgain());
+                
+                this.winnerAnnouncement.addEventListener('click', (e) => {
+                    if (e.target === this.winnerAnnouncement) {
+                        this.hideWinnerAnnouncement();
+                    }
+                });
+            }
+
+            handleCellClick(e) {
+                const cell = e.target;
+                const index = parseInt(cell.dataset.index);
+
+                if (this.board[index] !== '' || !this.gameActive) {
+                    return;
+                }
+
+                this.board[index] = this.currentPlayer;
+                cell.textContent = this.currentPlayer;
+                cell.classList.add(this.currentPlayer.toLowerCase());
+
+                if (this.checkWinner()) {
+                    this.gameActive = false;
+                    this.highlightWinningCells();
+                    this.scores[this.currentPlayer]++;
+                    this.addToHistory(`Player ${this.currentPlayer} wins!`);
+                    this.showWinnerAnnouncement(`🎉 Player ${this.currentPlayer} Wins! 🎉`);
+                } else if (this.board.every(cell => cell !== '')) {
+                    this.gameActive = false;
+                    this.scores.draw++;
+                    this.addToHistory("It's a draw!");
+                    this.showWinnerAnnouncement("🤝 It's a Draw! 🤝");
+                } else {
+                    this.currentPlayer = this.currentPlayer === 'X' ? 'O' : 'X';
+                }
+
+                this.updateDisplay();
+            }
+
+            checkWinner() {
+                return this.winningCombos.some(combo => {
+                    const [a, b, c] = combo;
+                    return this.board[a] && 
+                           this.board[a] === this.board[b] && 
+                           this.board[a] === this.board[c];
+                });
+            }
+
+            highlightWinningCells() {
+                this.winningCombos.forEach(combo => {
+                    const [a, b, c] = combo;
+                    if (this.board[a] && 
+                        this.board[a] === this.board[b] && 
+                        this.board[a] === this.board[c]) {
+                        this.cells[a].classList.add('winning');
+                        this.cells[b].classList.add('winning');
+                        this.cells[c].classList.add('winning');
+                    }
+                });
+            }
+
+            showWinnerAnnouncement(message) {
+                this.winnerText.textContent = message;
+                this.winnerAnnouncement.classList.add('show');
+                this.createConfetti();
+                
+                setTimeout(() => {
+                    this.hideWinnerAnnouncement();
+                }, 3000);
+            }
+
+            hideWinnerAnnouncement() {
+                this.winnerAnnouncement.classList.remove('show');
+            }
+
+            createConfetti() {
+                for (let i = 0; i < 50; i++) {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + 'vw';
+                    confetti.style.animationDelay = Math.random() * 3 + 's';
+                    confetti.style.backgroundColor = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57'][Math.floor(Math.random() * 5)];
+                    document.body.appendChild(confetti);
+                    
+                    setTimeout(() => {
+                        confetti.remove();
+                    }, 3000);
+                }
+            }
+
+            updateDisplay() {
+                this.scoreX.textContent = this.scores.X;
+                this.scoreO.textContent = this.scores.O;
+                this.scoreDraw.textContent = this.scores.draw;
+
+                this.currentPlayerIndicator.textContent = this.currentPlayer;
+                this.currentPlayerIndicator.style.background = this.currentPlayer === 'X' ? '#e74c3c' : '#3498db';
+
+                if (this.gameActive) {
+                    this.gameStatus.textContent = `Player ${this.currentPlayer}'s turn`;
+                } else {
+                    const winner = this.checkWinner();
+                    if (winner) {
+                        this.gameStatus.textContent = `Player ${this.currentPlayer} wins!`;
+                    } else {
+                        this.gameStatus.textContent = "It's a draw!";
+                    }
+                }
+
+                this.cells.forEach(cell => {
+                    if (!this.gameActive) {
+                        cell.classList.add('disabled');
+                    } else {
+                        cell.classList.remove('disabled');
+                    }
+                });
+            }
+
+            newGame() {
+                this.board = Array(9).fill('');
+                this.currentPlayer = 'X';
+                this.gameActive = true;
+
+                this.cells.forEach(cell => {
+                    cell.textContent = '';
+                    cell.className = 'cell';
+                });
+
+                this.updateDisplay();
+            }
+
+            resetScore() {
+                this.scores = { X: 0, O: 0, draw: 0 };
+                this.updateDisplay();
+            }
+
+            toggleHistory() {
+                this.historyPanel.classList.toggle('hidden');
+                this.toggleHistoryBtn.textContent = this.historyPanel.classList.contains('hidden') ? 'History' : 'Hide History';
+            }
+
+            addToHistory(result) {
+                const timestamp = new Date().toLocaleString();
+                this.history.unshift({ result, timestamp });
+                
+                if (this.history.length > 10) {
+                    this.history = this.history.slice(0, 10);
+                }
+                
+                this.updateHistoryDisplay();
+            }
+
+            updateHistoryDisplay() {
+                if (this.history.length === 0) {
+                    this.historyList.innerHTML = '<div style="text-align: center; color: #666; padding: 20px;">No games played yet</div>';
+                } else {
+                    this.historyList.innerHTML = this.history.map((game, index) => `
+                        <div class="history-item">
+                            <span>${game.result}</span>
+                            <small style="color: #666;">${game.timestamp}</small>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            clearHistory() {
+                this.history = [];
+                this.updateHistoryDisplay();
+            }
+
+            playAgain() {
+                this.hideWinnerAnnouncement();
+                this.newGame();
+            }
+        }
+
+        // Initialize the game when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new TicTacToe();
+        });
+    </script>
+</body>
+</html>
